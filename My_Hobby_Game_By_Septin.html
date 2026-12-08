@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Hobby – English Learning Game</title>
+<style>
+:root{--navy:#23406b;--pink:#ff7eb6;--yellow:#ffe66d;--blue:#78d7f5;--green:#8de0b0}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Trebuchet MS",Arial,sans-serif;background:linear-gradient(135deg,#b8f1ff,#ffe0ef 55%,#fff2b8);color:var(--navy);min-height:100vh}
+.wrap{max-width:980px;margin:auto;padding:18px}
+header{text-align:center;padding:20px 12px 8px}
+h1{font-size:clamp(2rem,6vw,3.6rem);margin:5px 0;color:#ff579a;text-shadow:2px 3px white}
+.subtitle{font-size:1.1rem;font-weight:bold}
+.panel{background:#ffffffeb;border:4px solid white;border-radius:26px;padding:22px;margin:16px auto;box-shadow:0 8px 0 #83cfe0;max-width:850px}
+input{font:inherit;padding:13px;border:2px solid #8bd8eb;border-radius:14px;width:min(100%,320px);margin:8px}
+button{font:inherit;font-weight:bold;border:0;border-radius:16px;padding:12px 19px;background:#ff79ad;color:white;cursor:pointer;box-shadow:0 4px 0 #d94d87;margin:6px}
+button:hover{transform:translateY(-2px);filter:brightness(1.04)}
+button.secondary{background:#62c9e8;box-shadow:0 4px 0 #3099bb}
+button.green{background:#69cf9a;box-shadow:0 4px 0 #3b9d69}
+.hidden{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:13px}
+.word{background:#fff5c9;border:3px solid #ffe17a;border-radius:20px;padding:14px;text-align:center;min-height:160px}
+.pic{font-size:3.5rem;display:block;animation:bob 2s ease-in-out infinite}
+.word:nth-child(2n) .pic{animation:wiggle 2.5s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-9px) rotate(3deg)}}
+@keyframes wiggle{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(6deg) scale(1.08)}}
+.word strong{display:block;font-size:1.05rem;margin:7px 0 3px}
+.word small{color:#526b87}
+.controls{text-align:center;margin:16px}
+.quizbox{text-align:center}
+.quizpic{font-size:5rem;animation:bob 2s infinite}
+.answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:18px auto;max-width:650px}
+.answers button{background:#68c9e8;box-shadow:0 4px 0 #3099bb;color:#123}
+.feedback{font-size:1.2rem;font-weight:bold;min-height:32px}
+footer{text-align:center;font-weight:bold;padding:18px;color:#345;letter-spacing:.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div style="font-size:2rem">🌈 ⭐ 🎈 🦋 🌼</div>
+<h1>LET'S LEARN MY HOBBIES!</h1>
+<div class="subtitle">English Learning Game • Grade 3</div>
+<p>Learn, listen, and play! 🎉</p>
+</header>
+
+<section class="panel" id="welcome">
+<h2>👋 Hello, superstar!</h2>
+<p>Masukkan nama kamu untuk memulai permainan.</p>
+<input id="student" placeholder="Nama siswa..." maxlength="30" aria-label="Nama siswa">
+<br><button onclick="startGame()">LET'S PLAY! 🚀</button>
+</section>
+
+<section class="panel hidden" id="learn">
+<h2 id="hello">🌟 Let's learn the hobby words!</h2>
+<p>Tekan tombol 🔊 untuk mendengarkan pengucapan bahasa Inggris.</p>
+<div class="grid" id="cards"></div>
+<div class="controls">
+<button class="secondary" onclick="showQuiz()">START QUIZ ✨</button>
+</div>
+</section>
+
+<section class="panel hidden quizbox" id="quiz">
+<h2>🧠 Hobby Quiz Time!</h2>
+<p id="progress"></p>
+<div class="quizpic" id="quizpic"></div>
+<h3 id="question">Which hobby is this?</h3>
+<div class="answers" id="answers"></div>
+<div class="feedback" id="feedback" aria-live="polite"></div>
+<button class="secondary hidden" id="next" onclick="nextQuestion()">NEXT ➜</button>
+</section>
+
+<section class="panel hidden" id="result" style="text-align:center">
+<div style="font-size:4rem">🏆🎉🌟</div>
+<h2>Fantastic job!</h2>
+<h3 id="score"></h3>
+<p id="message"></p>
+<button onclick="showQuiz()">PLAY AGAIN 🔄</button>
+<button class="secondary" onclick="showLearn()">LEARN AGAIN 📚</button>
+</section>
+<footer>Made with 💖 for learning English <span style="float:right">By Septin</span></footer>
+</div>
+<script>
+const hobbies=[
+ {word:"Singing",meaning:"Menyanyi",emoji:"🎤"},
+ {word:"Dancing",meaning:"Menari",emoji:"💃"},
+ {word:"Drawing",meaning:"Menggambar",emoji:"🖍️"},
+ {word:"Gardening",meaning:"Berkebun",emoji:"🪴"},
+ {word:"Swimming",meaning:"Berenang",emoji:"🏊"},
+ {word:"Cycling",meaning:"Bersepeda",emoji:"🚴"},
+ {word:"Playing football",meaning:"Bermain sepak bola",emoji:"⚽"},
+ {word:"Fishing",meaning:"Memancing",emoji:"🎣"},
+ {word:"Taking photos",meaning:"Memotret",emoji:"📸"},
+ {word:"Painting",meaning:"Melukis",emoji:"🎨"}
+];
+let studentName="",order=[],index=0,score=0,answered=false;
+function speak(word){if("speechSynthesis" in window){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(word);u.lang="en-US";u.rate=.82;speechSynthesis.speak(u)}}
+function startGame(){
+ studentName=document.getElementById("student").value.trim()||"Superstar";
+ document.getElementById("welcome").classList.add("hidden");
+ document.getElementById("learn").classList.remove("hidden");
+ document.getElementById("hello").textContent="🌟 Hello, "+studentName+"! Let's learn the hobby words!";
+ renderCards();
+}
+function renderCards(){
+ document.getElementById("cards").innerHTML=hobbies.map(h=>`<div class="word"><span class="pic">${h.emoji}</span><strong>${h.word}</strong><small>${h.meaning}</small><br><button class="secondary" onclick="speak('${h.word}')">🔊 Listen</button></div>`).join("");
+}
+function hideAll(){["welcome","learn","quiz","result"].forEach(id=>document.getElementById(id).classList.add("hidden"))}
+function showLearn(){hideAll();document.getElementById("learn").classList.remove("hidden")}
+function showQuiz(){hideAll();document.getElementById("quiz").classList.remove("hidden");order=[...hobbies.keys()].sort(()=>Math.random()-.5);index=0;score=0;loadQuestion()}
+function loadQuestion(){
+ answered=false;let h=hobbies[order[index]];
+ document.getElementById("progress").textContent=`Question ${index+1} of ${hobbies.length} • Score: ${score}`;
+ document.getElementById("quizpic").textContent=h.emoji;
+ document.getElementById("feedback").textContent="";
+ document.getElementById("next").classList.add("hidden");
+ let choices=[h];while(choices.length<4){let c=hobbies[Math.floor(Math.random()*hobbies.length)];if(!choices.includes(c))choices.push(c)}
+ choices.sort(()=>Math.random()-.5);
+ document.getElementById("answers").innerHTML=choices.map(c=>`<button onclick="choose('${c.word.replace(/'/g,"\\'")}')">${c.word}</button>`).join("");
+}
+function choose(word){
+ if(answered)return;answered=true;let correct=hobbies[order[index]];
+ if(word===correct.word){score++;document.getElementById("feedback").textContent="🌟 Excellent! That's correct!";speak("Excellent! "+correct.word)}
+ else{document.getElementById("feedback").textContent="😊 Good try! The answer is "+correct.word+".";speak(correct.word)}
+ document.querySelectorAll("#answers button").forEach(b=>b.disabled=true);
+ document.getElementById("next").classList.remove("hidden");
+ document.getElementById("next").textContent=index===hobbies.length-1?"SEE MY SCORE 🏆":"NEXT ➜";
+}
+function nextQuestion(){
+ if(index<hobbies.length-1){index++;loadQuestion();return}
+ hideAll();document.getElementById("result").classList.remove("hidden");
+ document.getElementById("score").textContent=`${studentName}, your score is ${score} / ${hobbies.length} ⭐`;
+ document.getElementById("message").textContent=score>=8?"Amazing work! You are a hobby superstar! 🌈": "Great effort! Keep learning and try again. 💪";
+}
+</script>
+</body>
+</html>
